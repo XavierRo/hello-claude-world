@@ -1,6 +1,6 @@
-# Hello Claude World
+# Chess Compagnon
 
-Petite application Android (Kotlin + Jetpack Compose) pour tablette.
+Application Android (Kotlin + Jetpack Compose) pour tablette : analyser ses parties lichess.org et, plus tard, gérer des tournois.
 
 ## Installer l'application
 
@@ -18,4 +18,4 @@ Chaque modification de `main` construit l'APK et le publie dans une release (`.g
 
 [CC BY-NC 4.0](LICENSE) : réutilisation et modification permises, sans but lucratif, en citant :
 
-> Hello Claude World, par XavierRo et Claude (Anthropic)
+> Chess Compagnon, par XavierRo et Claude (Anthropic)
