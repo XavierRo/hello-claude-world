@@ -13,7 +13,7 @@ android {
         targetSdk = 35
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionCode = build
-        versionName = "0.3.$build"
+        versionName = "0.4.$build"
     }
     buildFeatures {
         compose = true
