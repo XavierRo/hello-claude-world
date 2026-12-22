@@ -16,4 +16,6 @@ Chaque modification de `main` construit l'APK et le publie dans une release (`.g
 
 ## Licence
 
-[CC BY-NC 4.0](LICENSE)
+[CC BY-NC 4.0](LICENSE) : réutilisation et modification permises, sans but lucratif, en citant :
+
+> Hello Claude World, par XavierRo et Claude (Anthropic)
