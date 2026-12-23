@@ -12,10 +12,17 @@ Pour installer une nouvelle version, désinstaller d'abord l'ancienne : la clé 
 
 ## Automatisation
 
-Chaque modification de `main` construit l'APK et le publie dans une release (`.github/workflows/build.yml`).
+Chaque modification du code sur `main` construit l'APK, pour vérifier qu'il compile. Une release n'est publiée que sur demande : onglet Actions, « Construire l'APK », « Run workflow » (`.github/workflows/build.yml`).
+
+Le numéro de version (`versionName` dans `app/build.gradle.kts`) se change à la main avant une release. Deux releases ne peuvent pas porter le même numéro.
 
 ## Licence
 
 [CC BY-NC 4.0](LICENSE) : réutilisation et modification permises, sans but lucratif, en citant :
 
 > Chess Compagnon, par XavierRo et Claude (Anthropic)
+
+## Documentation
+
+- [Guide utilisateur](docs/guide-utilisateur.md)
+- [Créer une application mobile avec Claude (guide pour débutants)](docs/guide-pour-les-nuls.md)

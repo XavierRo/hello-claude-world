@@ -11,9 +11,10 @@ android {
         applicationId = "io.github.xavierro.helloclaude"
         minSdk = 26
         targetSdk = 35
-        val build = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionCode = build
-        versionName = "0.4.$build"
+        // Compteur interne : Android exige qu'il augmente, il n'est pas affiché
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        // Version affichée : à changer à la main avant de publier une release
+        versionName = "0.5.0"
     }
     buildFeatures {
         compose = true
