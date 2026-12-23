@@ -8,13 +8,13 @@ Application Android (Kotlin + Jetpack Compose) pour tablette : analyser ses part
 2. Télécharger `app-debug.apk`.
 3. Ouvrir le fichier et autoriser l'installation depuis le navigateur si Android le demande.
 
-Pour installer une nouvelle version, désinstaller d'abord l'ancienne : la clé de signature de test change à chaque build.
+À partir de la version 0.5.0, l'APK est signé avec une clé fixe : les mises à jour s'installent par-dessus. Pour passer d'une version 0.4 à la 0.5.0, désinstaller une dernière fois l'ancienne.
 
 ## Automatisation
 
 Chaque modification du code sur `main` construit l'APK, pour vérifier qu'il compile. Une release n'est publiée que sur demande : onglet Actions, « Construire l'APK », « Run workflow » (`.github/workflows/build.yml`).
 
-Le numéro de version (`versionName` dans `app/build.gradle.kts`) se change à la main avant une release. Deux releases ne peuvent pas porter le même numéro.
+Le numéro de version (`version` dans `app/build.gradle.kts`) se change à la main avant une release. Deux releases ne peuvent pas porter le même numéro.
 
 ## Licence
 

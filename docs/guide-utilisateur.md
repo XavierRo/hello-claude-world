@@ -7,7 +7,7 @@ Version décrite : 0.5.0 (décembre 2026). Chess Compagnon s'appuie sur ton comp
 2. Télécharge `app-debug.apk`.
 3. Ouvre le fichier. Android demande d'autoriser l'installation depuis ton navigateur, car l'application ne vient pas d'un store.
 
-**Mettre à jour** : pour l'instant, désinstalle l'ancienne version avant d'installer la nouvelle. Il faudra te reconnecter.
+**Mettre à jour** : installe la nouvelle version par-dessus l'ancienne. Si tu as une version 0.4, désinstalle-la une dernière fois, puis reconnecte-toi.
 
 ## Se connecter
 1. Touche **Se connecter avec Lichess**.
@@ -38,7 +38,7 @@ Ton mot de passe est saisi sur lichess.org uniquement. L'application reçoit un 
 |---|---|
 | « Impossible de lire Lichess » | vérifie ta connexion Internet, puis **Réessayer** |
 | La connexion n'aboutit pas | recommence depuis **Se connecter avec Lichess** |
-| L'installation de la mise à jour échoue | désinstalle l'ancienne version d'abord |
+| La mise à jour depuis une version 0.4 échoue | désinstalle l'ancienne version d'abord |
 
 ## Licence
 CC BY-NC 4.0 : « Chess Compagnon, par XavierRo et Claude (Anthropic) ».

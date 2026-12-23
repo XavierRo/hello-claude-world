@@ -22,7 +22,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.9"
+      - name: Préparer la clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cle.jks"
+            # Échoue tout de suite si le mot de passe ou l'alias est faux
+            keytool -list -keystore "$RUNNER_TEMP/cle.jks" -storepass:env KEYSTORE_PASSWORD -alias chess
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/cle.jks" >> "$GITHUB_ENV"
+          fi
       - run: gradle assembleDebug
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: hello-claude-world-apk
@@ -33,7 +46,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ -z "$KEYSTORE_FILE" ]; then echo "Clé de signature absente : pas de release"; exit 1; fi
+          version=$(sed -n 's/^val version = "\(.*\)"/\1/p' app/build.gradle.kts)
           gh release create "v$version" \
             app/build/outputs/apk/debug/app-debug.apk \
             --target "${{ github.sha }}" \

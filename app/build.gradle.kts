@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Version affichée : à changer à la main avant de publier une release
+val version = "0.5.0"
+
 android {
     namespace = "io.github.xavierro.helloclaude"
     compileSdk = 35
@@ -12,9 +15,22 @@ android {
         minSdk = 26
         targetSdk = 35
         // Compteur interne : Android exige qu'il augmente, il n'est pas affiché
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        // Version affichée : à changer à la main avant de publier une release
-        versionName = "0.5.0"
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        versionCode = build
+        // Exemple : 0.5.0 (7)
+        versionName = "$version ($build)"
+    }
+    signingConfigs {
+        // Clé fixe fournie par GitHub Actions ; sans elle, clé de test habituelle
+        System.getenv("KEYSTORE_FILE")?.let { path ->
+            getByName("debug") {
+                storeFile = file(path)
+                storeType = "pkcs12"
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = "chess"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
     }
     buildFeatures {
         compose = true
