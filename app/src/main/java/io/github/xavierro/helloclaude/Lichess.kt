@@ -13,6 +13,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.CancellationException
 
 private const val HOST = "https://lichess.org"
 private const val CLIENT_ID = "io.github.xavierro.helloclaude"
@@ -23,6 +24,7 @@ class HttpError(val code: Int) : Exception("Lichess a répondu $code")
 data class Rating(val value: Int, val provisional: Boolean)
 
 data class Home(
+    val userId: String,
     val username: String,
     val flair: Bitmap?,
     val playSeconds: Long,
@@ -133,6 +135,7 @@ class Lichess(context: Context) {
         val history = runCatching { weekPoints(username) }.getOrNull()
         val accuracies = runCatching { weekAccuracies(id, username) }.getOrNull()
         return Home(
+            userId = id,
             username = username,
             flair = flair(account.optString("flair")),
             playSeconds = account.optJSONObject("playTime")?.optLong("total") ?: 0,
@@ -189,6 +192,51 @@ class Lichess(context: Context) {
                 ?.takeIf { it.has("accuracy") }
                 ?.getDouble("accuracy")
         }.toList()
+    }
+
+    /**
+     * Lit les parties manquantes et les analyses récentes, puis renvoie la liste complète,
+     * la plus récente d'abord. À appeler hors du fil principal.
+     */
+    fun syncGames(
+        userId: String,
+        known: List<Game>,
+        cancelled: () -> Boolean,
+        progress: (Int) -> Unit
+    ): List<Game> {
+        val games = known.associateBy { it.id }.toMutableMap()
+        val path = "/api/games/user/$userId?moves=false&opening=true&accuracy=true"
+        // Marge de 30 jours : une partie par correspondance peut finir longtemps après son début
+        val since = known.maxOfOrNull { it.createdAt }?.let { "&since=${it - 30L * 86_400_000}" } ?: ""
+        var received = 0
+        fun add(line: String) {
+            Game.fromLichess(line, userId)?.let { games[it.id] = it }
+            if (++received % 50 == 0) progress(received)
+        }
+        stream(path + since, cancelled, ::add)
+        // Une analyse demandée après coup doit aussi apparaître sur les anciennes parties
+        if (known.isNotEmpty()) stream("$path&analysed=true", cancelled, ::add)
+        return games.values.sortedByDescending { it.createdAt }
+    }
+
+    private fun stream(path: String, cancelled: () -> Boolean, onLine: (String) -> Unit) {
+        val connection = URL("$HOST$path").openConnection() as HttpURLConnection
+        connection.setRequestProperty("Accept", "application/x-ndjson")
+        token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 60_000
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw HttpError(code)
+            connection.inputStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    if (cancelled()) throw CancellationException()
+                    if (line.isNotBlank()) onLine(line)
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun flair(name: String): Bitmap? = if (name.isBlank()) null else runCatching {

@@ -30,25 +30,37 @@ import androidx.compose.ui.unit.sp
 
 val Navy = Color(0xFF062352)
 val Background = Color(0xFFF7F7F5)
-private val Coral = Color(0xFFFD7251)
-private val Peach = Color(0xFFFECCA7)
-private val Grey = Color(0xFF5F6673)
-private val Green = Color(0xFF2E7D32)
-private val Red = Color(0xFFC62828)
+internal val Coral = Color(0xFFFD7251)
+internal val Peach = Color(0xFFFECCA7)
+internal val Grey = Color(0xFF5F6673)
+internal val Green = Color(0xFF2E7D32)
+internal val Red = Color(0xFFC62828)
+internal val DrawGrey = Color(0xFFB5B8BD)
 
 private data class Tab(val label: String, val icon: Int)
 
 private val tabs = listOf(
     Tab("Accueil", R.drawable.ic_home),
-    Tab("Analyse", R.drawable.ic_analyse),
+    Tab("Parties", R.drawable.ic_analyse),
     Tab("Progression", R.drawable.ic_progres),
     Tab("Tournoi", R.drawable.ic_tournoi),
     Tab("Menu", R.drawable.ic_menu)
 )
 
 @Composable
-fun App(screen: Screen, onLogin: () -> Unit, onRetry: () -> Unit, onLogout: () -> Unit, onClose: () -> Unit) {
+fun App(
+    screen: Screen,
+    games: GamesState,
+    onSync: (Boolean) -> Unit,
+    onOpenGame: (Game) -> Unit,
+    onLogin: () -> Unit,
+    onRetry: () -> Unit,
+    onLogout: () -> Unit,
+    onClose: () -> Unit
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Conservés quand on change d'onglet
+    val view = rememberGamesView()
     val home = (screen as? Screen.Ready)?.home
     Scaffold(
         containerColor = Background,
@@ -91,6 +103,7 @@ fun App(screen: Screen, onLogin: () -> Unit, onRetry: () -> Unit, onLogout: () -
                     }
                     is Screen.Ready -> when (tab) {
                         0 -> HomeContent(screen.home, onRetry, { tab = 1 }, { tab = 2 })
+                        1 -> GamesContent(games, view, onSync, onOpenGame)
                         4 -> Menu(onLogout, onClose)
                         else -> Panel {
                             Title(tabs[tab].label)
@@ -167,7 +180,7 @@ private fun MainButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Panel(onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val modifier = Modifier.fillMaxWidth()
     val colors = CardDefaults.cardColors(containerColor = Color.White, contentColor = Navy)
     val inner: @Composable ColumnScope.() -> Unit = {
@@ -178,7 +191,7 @@ private fun Panel(onClick: (() -> Unit)? = null, content: @Composable ColumnScop
 }
 
 @Composable
-private fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleLarge)
+internal fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleLarge)
 
 @Composable
 private fun Stat(label: String, value: String, note: String? = null) {
@@ -223,16 +236,7 @@ private fun HomeContent(home: Home, onRefresh: () -> Unit, onGames: () -> Unit, 
             Box(Modifier.weight(1f)) { Stat("Nombre total de parties", "%,d".format(home.all)) }
             Picto(R.drawable.ic_analyse, "Voir mes parties")
         }
-        Row(
-            Modifier.fillMaxWidth().height(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            listOf(home.wins to Green, home.draws to Color(0xFFB5B8BD), home.losses to Red)
-                .filter { it.first > 0 }
-                .forEach { (n, color) ->
-                    Box(Modifier.weight(n.toFloat()).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(color))
-                }
-        }
+        ResultBar(home.wins, home.draws, home.losses)
         val total = (home.wins + home.draws + home.losses).coerceAtLeast(1)
         fun percent(n: Int) = "${Math.round(n * 100f / total)} %"
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -273,6 +277,17 @@ private fun HomeContent(home: Home, onRefresh: () -> Unit, onGames: () -> Unit, 
         home.weekPoints?.takeIf { it.size > 1 }?.let { Sparkline(it) }
     }
     TextButton(onClick = onRefresh) { Text("Actualiser") }
+}
+
+@Composable
+internal fun ResultBar(wins: Int, draws: Int, losses: Int) {
+    Row(Modifier.fillMaxWidth().height(12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(wins to Green, draws to DrawGrey, losses to Red)
+            .filter { it.first > 0 }
+            .forEach { (n, color) ->
+                Box(Modifier.weight(n.toFloat()).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(color))
+            }
+    }
 }
 
 @Composable

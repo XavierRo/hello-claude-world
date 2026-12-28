@@ -1,6 +1,6 @@
 # Chess Compagnon : guide utilisateur
 
-Version décrite : 0.5.0 (décembre 2026). Chess Compagnon s'appuie sur ton compte lichess.org pour suivre tes parties.
+Version décrite : 0.6.0 (décembre 2026). Chess Compagnon s'appuie sur ton compte lichess.org pour suivre tes parties.
 
 ## Installer
 1. Sur ton appareil Android (8.0 ou plus récent), ouvre la page [Releases](https://github.com/XavierRo/hello-claude-world/releases/latest).
@@ -20,7 +20,7 @@ Ton mot de passe est saisi sur lichess.org uniquement. L'application reçoit un 
 | Bloc | Ce qu'il montre | Si tu le touches |
 |---|---|---|
 | Profil | émoji, pseudo, temps passé à jouer, classements Blitz et Rapide | rien |
-| Parties | total, victoires, nulles, défaites | ouvre Analyse |
+| Parties | total, victoires, nulles, défaites | ouvre Parties |
 | Cette semaine | précision moyenne et classement Blitz sur 7 jours | ouvre Progression |
 
 **Actualiser** relit les données sur Lichess.
@@ -28,9 +28,18 @@ Ton mot de passe est saisi sur lichess.org uniquement. L'application reçoit un 
 - Un « ? » après un classement signifie qu'il est provisoire.
 - La précision ne compte que les parties **déjà analysées sur Lichess**. Si rien ne s'affiche, ouvre une partie sur lichess.org et demande une analyse par ordinateur, puis actualise.
 
+## L'écran Parties
+- En haut : le nombre de parties, les victoires, nulles et défaites. Ces chiffres suivent les filtres.
+- **Filtres** : période, cadence, résultat, couleur, analyse et adversaire. **Effacer** les remet à zéro.
+- La liste montre 6 parties par page, les plus récentes d'abord.
+- **Voir sur Lichess** et **Analyser sur Lichess** ouvrent la partie dans le navigateur. La vue d'analyse dans l'application viendra plus tard.
+
+Au premier passage, l'application copie toutes tes parties sur l'appareil, ce qui peut prendre un moment. Ensuite elle ne lit que les nouvelles et les analyses. **Actualiser** relance la lecture. La déconnexion efface cette copie.
+
 ## La barre du bas
 - **Accueil** : disponible.
-- **Analyse**, **Progression**, **Tournoi** : bientôt disponibles.
+- **Parties** : disponible.
+- **Progression**, **Tournoi** : bientôt disponibles.
 - **Menu** : se déconnecter, numéro de version, licence, fermer l'application.
 
 ## En cas de souci

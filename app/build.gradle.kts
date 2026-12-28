@@ -5,7 +5,7 @@ plugins {
 }
 
 // Version affichée : à changer à la main avant de publier une release
-val version = "0.5.0"
+val version = "0.6.0"
 
 android {
     namespace = "io.github.xavierro.helloclaude"
