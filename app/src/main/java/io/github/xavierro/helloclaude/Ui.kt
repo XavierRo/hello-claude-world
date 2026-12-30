@@ -63,7 +63,8 @@ fun App(
     // Conservés quand on change d'onglet
     val view = rememberGamesView()
     val progress = rememberProgressFilters()
-    var news by rememberSaveable { mutableStateOf(false) }
+    // Écran ouvert depuis Menu : "", "news", "help" ou "terms"
+    var page by rememberSaveable { mutableStateOf("") }
     val home = (screen as? Screen.Ready)?.home
     Scaffold(
         containerColor = Background,
@@ -75,7 +76,7 @@ fun App(
                         selected = tab == index,
                         onClick = {
                             tab = index
-                            news = false
+                            page = ""
                         },
                         icon = { Icon(painterResource(item.icon), contentDescription = null) },
                         label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -111,7 +112,12 @@ fun App(
                         0 -> HomeContent(screen.home, onRetry, { tab = 1 }, { tab = 2 })
                         1 -> GamesContent(games, view, onSync, onOpenGame)
                         2 -> ProgressContent(games, progress, onSync)
-                        4 -> if (news) NewsContent { news = false } else Menu({ news = true }, onLogout, onClose)
+                        4 -> when (page) {
+                            "news" -> NewsContent { page = "" }
+                            "help" -> HelpContent { page = "" }
+                            "terms" -> TermsContent { page = "" }
+                            else -> Menu({ page = it }, onLogout, onClose)
+                        }
                         else -> Panel {
                             Title(tabs[tab].label)
                             Text("Bientôt disponible : la maquette reste à valider.", color = Grey)
@@ -283,6 +289,7 @@ private fun HomeContent(home: Home, onRefresh: () -> Unit, onGames: () -> Unit, 
         }
         home.weekPoints?.takeIf { it.size > 1 }?.let { Sparkline(it) }
     }
+    LichessTile()
     TextButton(onClick = onRefresh) { Text("Actualiser") }
 }
 
@@ -313,7 +320,7 @@ private fun Sparkline(points: List<Int>) {
 }
 
 @Composable
-private fun Menu(onNews: () -> Unit, onLogout: () -> Unit, onClose: () -> Unit) {
+private fun Menu(onOpen: (String) -> Unit, onLogout: () -> Unit, onClose: () -> Unit) {
     Panel {
         Title("Mon compte")
         TextButton(onClick = onLogout) { Text("Se déconnecter") }
@@ -323,7 +330,16 @@ private fun Menu(onNews: () -> Unit, onLogout: () -> Unit, onClose: () -> Unit) 
         Text("Version ${BuildConfig.VERSION_NAME}")
         Text("© 2026 XavierRo · CC BY-NC 4.0")
         Text("Code écrit avec Claude (Anthropic).")
-        TextButton(onClick = onNews) { Text("Nouveautés") }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TextButton(onClick = { onOpen("news") }) { Text("Nouveautés") }
+            TextButton(onClick = { onOpen("terms") }) { Text("CGU") }
+        }
     }
+    Panel {
+        Title("Aide")
+        Text("Tes données : ce que l'application lit, et où ça reste")
+        TextButton(onClick = { onOpen("help") }) { Text("Voir l'aide") }
+    }
+    LichessTile()
     TextButton(onClick = onClose) { Text("Fermer l'application") }
 }

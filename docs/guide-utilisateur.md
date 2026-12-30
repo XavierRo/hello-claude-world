@@ -47,12 +47,15 @@ Il ne compte que les parties **analysées sur Lichess**.
 
 Sous 5 parties, aucune moyenne n'est affichée.
 
+## Soutenir Lichess
+La tuile de l'accueil et de Menu ouvre la page de mécénat de lichess.org dans ton navigateur.
+
 ## La barre du bas
 - **Accueil** : disponible.
 - **Parties** : disponible.
 - **Progression** : disponible.
 - **Tournoi** : bientôt disponible.
-- **Menu** : nouveautés de chaque version, se déconnecter, numéro de version, licence, fermer l'application.
+- **Menu** : nouveautés de chaque version, CGU, aide sur tes données, soutien à Lichess, se déconnecter, numéro de version, licence, fermer l'application.
 
 ## En cas de souci
 | Problème | À essayer |

@@ -1,6 +1,5 @@
 package io.github.xavierro.helloclaude
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,21 +15,13 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun NewsContent(onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val releases = remember {
         runCatching {
             parseChangelog(context.assets.open("CHANGELOG.md").bufferedReader().use { it.readText() })
         }.getOrDefault(emptyList())
     }
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        TextButton(onClick = onBack) { Text("‹ Menu", fontWeight = FontWeight.Bold) }
-        Text("Nouveautés", style = MaterialTheme.typography.headlineSmall, color = Navy)
-    }
+    SubScreenHeader("Nouveautés", onBack)
     if (releases.isEmpty()) Text("Notes de version indisponibles.", color = Grey)
     releases.forEach { release ->
         Panel {
