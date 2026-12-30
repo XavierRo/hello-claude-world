@@ -1,6 +1,6 @@
 # Chess Compagnon : guide utilisateur
 
-Version décrite : 0.6.0 (décembre 2026). Chess Compagnon s'appuie sur ton compte lichess.org pour suivre tes parties.
+Version décrite : 0.7.0 (décembre 2026). Chess Compagnon s'appuie sur ton compte lichess.org pour suivre tes parties.
 
 ## Installer
 1. Sur ton appareil Android (8.0 ou plus récent), ouvre la page [Releases](https://github.com/XavierRo/hello-claude-world/releases/latest).
@@ -36,10 +36,22 @@ Ton mot de passe est saisi sur lichess.org uniquement. L'application reçoit un 
 
 Au premier passage, l'application copie toutes tes parties sur l'appareil, ce qui peut prendre un moment. Ensuite elle ne lit que les nouvelles et les analyses. **Actualiser** relance la lecture. La déconnexion efface cette copie.
 
+## L'écran Progression
+Il ne compte que les parties **analysées sur Lichess**.
+
+- **Filtres** : période (12 mois au départ), cadence, ouverture et couleur.
+- **Précision moyenne** : la valeur, son écart avec la période précédente et la courbe.
+- **Par phase de jeu** : ouverture, milieu de jeu et finale, avec la phase à travailler.
+- **Par ouverture** : précision des cinq ouvertures les plus jouées.
+- **Fautes par partie** : gaffes, erreurs et imprécisions.
+
+Sous 5 parties, aucune moyenne n'est affichée.
+
 ## La barre du bas
 - **Accueil** : disponible.
 - **Parties** : disponible.
-- **Progression**, **Tournoi** : bientôt disponibles.
+- **Progression** : disponible.
+- **Tournoi** : bientôt disponible.
 - **Menu** : se déconnecter, numéro de version, licence, fermer l'application.
 
 ## En cas de souci

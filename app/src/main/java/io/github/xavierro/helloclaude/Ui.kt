@@ -61,6 +61,7 @@ fun App(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Conservés quand on change d'onglet
     val view = rememberGamesView()
+    val progress = rememberProgressFilters()
     val home = (screen as? Screen.Ready)?.home
     Scaffold(
         containerColor = Background,
@@ -104,6 +105,7 @@ fun App(
                     is Screen.Ready -> when (tab) {
                         0 -> HomeContent(screen.home, onRetry, { tab = 1 }, { tab = 2 })
                         1 -> GamesContent(games, view, onSync, onOpenGame)
+                        2 -> ProgressContent(games, progress, onSync)
                         4 -> Menu(onLogout, onClose)
                         else -> Panel {
                             Title(tabs[tab].label)

@@ -157,7 +157,7 @@ private fun FilterBar(filters: Filters, onChange: (Filters) -> Unit) {
 }
 
 @Composable
-private fun <T> Choice(title: String, selected: T, options: List<T>, label: (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> Choice(title: String, selected: T, options: List<T>, label: (T) -> String, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column {
         Text(title, color = Grey, style = MaterialTheme.typography.bodySmall)

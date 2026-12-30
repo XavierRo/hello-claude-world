@@ -20,7 +20,13 @@ data class Game(
     val white: Boolean,
     val result: GameResult,
     val analysed: Boolean,
-    val accuracy: Int?
+    val accuracy: Int?,
+    val openingAccuracy: Int? = null,
+    val middleAccuracy: Int? = null,
+    val endAccuracy: Int? = null,
+    val inaccuracies: Int? = null,
+    val mistakes: Int? = null,
+    val blunders: Int? = null
 ) {
     fun date(): LocalDate = Instant.ofEpochMilli(createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
 
@@ -29,6 +35,9 @@ data class Game(
         .put("clock", clock).put("opening", opening).put("opponent", opponent)
         .put("white", white).put("result", result.name).put("analysed", analysed)
         .put("accuracy", accuracy ?: -1)
+        .put("openingAccuracy", openingAccuracy ?: -1).put("middleAccuracy", middleAccuracy ?: -1)
+        .put("endAccuracy", endAccuracy ?: -1).put("inaccuracies", inaccuracies ?: -1)
+        .put("mistakes", mistakes ?: -1).put("blunders", blunders ?: -1)
         .toString()
 
     companion object {
@@ -37,9 +46,13 @@ data class Game(
                 getString("id"), getLong("createdAt"), getString("speed"), getString("variant"),
                 getString("clock"), getString("opening"), getString("opponent"), getBoolean("white"),
                 GameResult.valueOf(getString("result")), getBoolean("analysed"),
-                getInt("accuracy").takeIf { it >= 0 }
+                count("accuracy"), count("openingAccuracy"), count("middleAccuracy"), count("endAccuracy"),
+                count("inaccuracies"), count("mistakes"), count("blunders")
             )
         }
+
+        /** null si absent, y compris dans une copie faite par une version précédente. */
+        private fun JSONObject.count(name: String): Int? = optInt(name, -1).takeIf { it >= 0 }
 
         /** Ligne de l'export Lichess ; null si la partie n'a pas de résultat. */
         fun fromLichess(line: String, userId: String): Game? {
@@ -68,7 +81,13 @@ data class Game(
                     else -> GameResult.LOSS
                 },
                 analysed = analysis != null,
-                accuracy = analysis?.takeIf { it.has("accuracy") }?.getInt("accuracy")
+                accuracy = analysis?.count("accuracy"),
+                openingAccuracy = analysis?.optJSONObject("phases")?.count("opening"),
+                middleAccuracy = analysis?.optJSONObject("phases")?.count("middlegame"),
+                endAccuracy = analysis?.optJSONObject("phases")?.count("endgame"),
+                inaccuracies = analysis?.count("inaccuracy"),
+                mistakes = analysis?.count("mistake"),
+                blunders = analysis?.count("blunder")
             )
         }
 

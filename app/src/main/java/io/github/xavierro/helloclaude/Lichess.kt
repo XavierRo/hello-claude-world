@@ -205,7 +205,7 @@ class Lichess(context: Context) {
         progress: (Int) -> Unit
     ): List<Game> {
         val games = known.associateBy { it.id }.toMutableMap()
-        val path = "/api/games/user/$userId?moves=false&opening=true&accuracy=true"
+        val path = "/api/games/user/$userId?moves=false&opening=true&accuracy=true&division=true"
         // Marge de 30 jours : une partie par correspondance peut finir longtemps après son début
         val since = known.maxOfOrNull { it.createdAt }?.let { "&since=${it - 30L * 86_400_000}" } ?: ""
         var received = 0
