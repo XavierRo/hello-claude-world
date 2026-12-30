@@ -12,11 +12,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -62,7 +66,7 @@ fun GamesContent(state: GamesState, view: GamesView, onSync: (Boolean) -> Unit, 
     val filters = view.filters
     val filtered = remember(state.games, filters) { filters.apply(state.games) }
 
-    if (state.syncing) {
+    if (state.online) {
         LinearProgressIndicator(Modifier.fillMaxWidth(), color = Coral, trackColor = Peach)
         Text(
             if (state.received == 0) "Lecture de tes parties sur Lichess…"
@@ -95,7 +99,7 @@ fun GamesContent(state: GamesState, view: GamesView, onSync: (Boolean) -> Unit, 
             OutlinedButton(onClick = { view.page = page + 1 }, enabled = page < pages - 1) { Text("Suivant") }
         }
     }
-    if (!state.syncing) TextButton(onClick = { onSync(true) }) { Text("Actualiser") }
+    SyncFooter(state, onSync)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -185,12 +189,62 @@ internal fun <T> Choice(title: String, selected: T, options: List<T>, label: (T)
 
 private val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale.FRANCE)
 private val fullDate = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
+private val syncDate = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
+
+/** Date de la dernière lecture de Lichess, et le lien pour la relancer. */
+@Composable
+internal fun SyncFooter(state: GamesState, onSync: (Boolean) -> Unit) {
+    state.lastSync?.let {
+        val date = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(syncDate)
+        Text("Dernière recherche le $date", color = Grey, style = MaterialTheme.typography.bodySmall)
+    }
+    if (!state.syncing) TextButton(onClick = { onSync(true) }) {
+        Text("Actualiser", textDecoration = TextDecoration.Underline)
+    }
+}
 
 private val speedNames = mapOf(
     "ultraBullet" to "UltraBullet", "bullet" to "Bullet", "blitz" to "Blitz",
     "rapid" to "Rapide", "classical" to "Classique", "correspondence" to "Correspondance"
 )
 
+private fun speedIcon(speed: String) = when (speed) {
+    "ultraBullet", "bullet" -> R.drawable.ic_speed_bullet
+    "blitz" -> R.drawable.ic_speed_blitz
+    "classical" -> R.drawable.ic_speed_classical
+    "correspondence" -> R.drawable.ic_speed_correspondence
+    else -> R.drawable.ic_speed_rapid
+}
+
+/** Pictogramme en couleurs suivi du texte qu'il illustre. */
+@Composable
+private fun Tag(icon: Int, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Jauge de précision : rouge à 0, jaune au milieu, verte à 100. */
+@Composable
+private fun AccuracyGauge(accuracy: Int) {
+    val value = accuracy.coerceIn(0, 100)
+    Box(
+        Modifier.width(180.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEEEEEE))
+            .height(IntrinsicSize.Min),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.matchParentSize()) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(value / 100f).background(Color.hsv(value * 1.2f, 0.55f, 0.93f)))
+        }
+        Text(
+            "Précision $accuracy %", style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GameRow(game: Game, onOpen: (Game) -> Unit) {
     val color = when (game.result) {
@@ -198,50 +252,55 @@ private fun GameRow(game: Game, onOpen: (Game) -> Unit) {
         GameResult.DRAW -> DrawGrey
         GameResult.LOSS -> Red
     }
-    val info = listOf(
-        listOf(speedNames[game.speed] ?: game.speed, game.clock).filter { it.isNotEmpty() }.joinToString(" "),
-        if (game.variant == "standard") game.opening else game.variant,
-        if (game.white) "blancs" else "noirs"
-    ).filter { it.isNotEmpty() }.joinToString(" · ")
+    val opening = if (game.variant != "standard") game.variant
+        else listOf(game.eco, game.opening).filter { it.isNotEmpty() }.joinToString(" · ")
     val date = game.date().let { it.format(if (it.year == LocalDate.now().year) shortDate else fullDate) }
-    val status = when {
-        game.accuracy != null -> "Précision ${game.accuracy} %"
-        game.analysed -> "Analysée"
-        else -> "Pas encore analysée"
-    }
 
     Card(colors = CardDefaults.cardColors(containerColor = Color.White, contentColor = Navy)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val wide = maxWidth >= 600.dp
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(Modifier.width(8.dp).fillMaxHeight().background(color))
-                if (wide) Text(game.result.label, fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp))
-                Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    Text(
-                        if (wide) game.opponent else "${game.result.label} · ${game.opponent}",
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(Modifier.width(8.dp).fillMaxHeight().background(color))
+            Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Tag(
+                        speedIcon(game.speed),
+                        listOf(speedNames[game.speed] ?: game.speed, game.clock).filter { it.isNotEmpty() }.joinToString(" ")
                     )
-                    Text(info, color = Grey, style = MaterialTheme.typography.bodySmall)
-                    if (!wide) Text("$date · $status", color = Grey, style = MaterialTheme.typography.bodySmall)
+                    Tag(
+                        if (game.white) R.drawable.ic_pawn_white else R.drawable.ic_pawn_black,
+                        if (game.white) "Blancs" else "Noirs"
+                    )
                 }
-                if (wide) {
-                    Text(date, color = Grey, style = MaterialTheme.typography.bodyMedium)
-                    Text(status, color = Grey, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(140.dp))
-                }
-                val button = Modifier.padding(end = 10.dp).clip(RoundedCornerShape(10.dp))
-                if (game.analysed) Button(
-                    onClick = { onOpen(game) },
-                    modifier = button,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Navy)
-                ) { Text(if (wide) "Voir sur Lichess" else "Voir", fontWeight = FontWeight.Bold) }
-                else OutlinedButton(onClick = { onOpen(game) }, modifier = button, shape = RoundedCornerShape(10.dp)) {
-                    Text(if (wide) "Analyser sur Lichess" else "Analyser")
-                }
+                Text(
+                    "${game.result.label} · ${game.opponent}", fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                if (opening.isNotEmpty()) Text(
+                    opening, style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(date, color = Grey, style = MaterialTheme.typography.bodySmall)
+                val accuracy = game.accuracy
+                if (accuracy != null) AccuracyGauge(accuracy)
+                else Text(
+                    if (game.analysed) "Analysée" else "Pas encore analysée",
+                    color = Grey, style = MaterialTheme.typography.bodySmall
+                )
+            }
+            FilledIconButton(
+                onClick = { onOpen(game) },
+                modifier = Modifier.padding(end = 12.dp).size(width = 68.dp, height = 60.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (game.analysed) Coral else Peach)
+            ) {
+                Icon(
+                    painterResource(if (game.analysed) R.drawable.ic_view else R.drawable.ic_machine),
+                    contentDescription = if (game.analysed) "Voir sur Lichess" else "Analyser sur Lichess",
+                    tint = Color.Unspecified, modifier = Modifier.size(48.dp)
+                )
             }
         }
     }

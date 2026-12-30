@@ -32,9 +32,10 @@ Ton mot de passe est saisi sur lichess.org uniquement. L'application reçoit un 
 - En haut : le nombre de parties, les victoires, nulles et défaites. Ces chiffres suivent les filtres.
 - **Filtres** : période, cadence, résultat, couleur, analyse et adversaire. **Effacer** les remet à zéro.
 - La liste montre 6 parties par page, les plus récentes d'abord.
-- **Voir sur Lichess** et **Analyser sur Lichess** ouvrent la partie dans le navigateur. La vue d'analyse dans l'application viendra plus tard.
+- Chaque partie montre la cadence, la couleur, l'adversaire, l'ouverture et, si elle est analysée, une jauge de précision.
+- Les boutons **œil et cavalier** (voir) et **machine** (analyser) ouvrent la partie dans le navigateur. La vue d'analyse dans l'application viendra plus tard.
 
-Au premier passage, l'application copie toutes tes parties sur l'appareil, ce qui peut prendre un moment. Ensuite elle ne lit que les nouvelles et les analyses. **Actualiser** relance la lecture. La déconnexion efface cette copie.
+Au premier passage, l'application copie toutes tes parties sur l'appareil, ce qui peut prendre un moment. Ensuite elle affiche cette copie sans relire Lichess. En bas, la date de la dernière recherche et **Actualiser**, qui lit les nouvelles parties et les analyses. La déconnexion efface cette copie.
 
 ## L'écran Progression
 Il ne compte que les parties **analysées sur Lichess**.

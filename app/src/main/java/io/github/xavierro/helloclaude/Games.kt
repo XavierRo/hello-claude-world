@@ -26,7 +26,9 @@ data class Game(
     val endAccuracy: Int? = null,
     val inaccuracies: Int? = null,
     val mistakes: Int? = null,
-    val blunders: Int? = null
+    val blunders: Int? = null,
+    /** Code ECO de l'ouverture, ex. C45. */
+    val eco: String = ""
 ) {
     fun date(): LocalDate = Instant.ofEpochMilli(createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
 
@@ -37,7 +39,7 @@ data class Game(
         .put("accuracy", accuracy ?: -1)
         .put("openingAccuracy", openingAccuracy ?: -1).put("middleAccuracy", middleAccuracy ?: -1)
         .put("endAccuracy", endAccuracy ?: -1).put("inaccuracies", inaccuracies ?: -1)
-        .put("mistakes", mistakes ?: -1).put("blunders", blunders ?: -1)
+        .put("mistakes", mistakes ?: -1).put("blunders", blunders ?: -1).put("eco", eco)
         .toString()
 
     companion object {
@@ -47,7 +49,8 @@ data class Game(
                 getString("clock"), getString("opening"), getString("opponent"), getBoolean("white"),
                 GameResult.valueOf(getString("result")), getBoolean("analysed"),
                 count("accuracy"), count("openingAccuracy"), count("middleAccuracy"), count("endAccuracy"),
-                count("inaccuracies"), count("mistakes"), count("blunders")
+                count("inaccuracies"), count("mistakes"), count("blunders"),
+                optString("eco")
             )
         }
 
@@ -87,7 +90,8 @@ data class Game(
                 endAccuracy = analysis?.optJSONObject("phases")?.count("endgame"),
                 inaccuracies = analysis?.count("inaccuracy"),
                 mistakes = analysis?.count("mistake"),
-                blunders = analysis?.count("blunder")
+                blunders = analysis?.count("blunder"),
+                eco = json.optJSONObject("opening")?.optString("eco") ?: ""
             )
         }
 
@@ -104,23 +108,32 @@ data class Game(
     }
 }
 
+/** Version des données gardées : à augmenter quand un champ oblige à tout relire. */
+private const val FORMAT = "2"
+
+/** [lastSync] : date de la dernière lecture de Lichess, null s'il faut tout relire. */
+data class Cache(val games: List<Game> = emptyList(), val lastSync: Long? = null)
+
 /** Copie des parties sur la tablette, une par ligne. */
 class GameStore(directory: File) {
     private val file = File(directory, "games.ndjson")
 
-    /** La première ligne indique à qui appartiennent les parties. */
-    fun load(userId: String): List<Game> = runCatching {
+    /** La première ligne indique à qui appartiennent les parties, le format et la date de lecture. */
+    fun load(userId: String): Cache = runCatching {
         file.useLines { lines ->
             val iterator = lines.iterator()
-            if (!iterator.hasNext() || iterator.next() != userId) emptyList()
-            else iterator.asSequence().map { Game.fromCache(it) }.toList()
+            if (!iterator.hasNext()) return@useLines Cache()
+            val header = iterator.next().split('\t')
+            if (header[0] != userId) return@useLines Cache()
+            val lastSync = if (header.getOrNull(1) == FORMAT) header.getOrNull(2)?.toLongOrNull() else null
+            Cache(iterator.asSequence().map { Game.fromCache(it) }.toList(), lastSync)
         }
-    }.getOrDefault(emptyList())
+    }.getOrDefault(Cache())
 
-    fun save(userId: String, games: List<Game>) {
+    fun save(userId: String, games: List<Game>, syncedAt: Long) {
         val temporary = File(file.parentFile, "games.tmp")
         temporary.bufferedWriter().use { out ->
-            out.appendLine(userId)
+            out.appendLine("$userId\t$FORMAT\t$syncedAt")
             games.forEach { out.appendLine(it.toJson()) }
         }
         check(temporary.renameTo(file)) { "enregistrement impossible" }

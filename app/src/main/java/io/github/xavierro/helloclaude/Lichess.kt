@@ -201,13 +201,14 @@ class Lichess(context: Context) {
     fun syncGames(
         userId: String,
         known: List<Game>,
+        full: Boolean,
         cancelled: () -> Boolean,
         progress: (Int) -> Unit
     ): List<Game> {
         val games = known.associateBy { it.id }.toMutableMap()
         val path = "/api/games/user/$userId?moves=false&opening=true&accuracy=true&division=true"
         // Marge de 30 jours : une partie par correspondance peut finir longtemps après son début
-        val since = known.maxOfOrNull { it.createdAt }?.let { "&since=${it - 30L * 86_400_000}" } ?: ""
+        val since = known.takeUnless { full }?.maxOfOrNull { it.createdAt }?.let { "&since=${it - 30L * 86_400_000}" } ?: ""
         var received = 0
         fun add(line: String) {
             Game.fromLichess(line, userId)?.let { games[it.id] = it }
@@ -215,7 +216,7 @@ class Lichess(context: Context) {
         }
         stream(path + since, cancelled, ::add)
         // Une analyse demandée après coup doit aussi apparaître sur les anciennes parties
-        if (known.isNotEmpty()) stream("$path&analysed=true", cancelled, ::add)
+        if (since.isNotEmpty()) stream("$path&analysed=true", cancelled, ::add)
         return games.values.sortedByDescending { it.createdAt }
     }
 

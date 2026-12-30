@@ -43,7 +43,7 @@ fun ProgressContent(state: GamesState, filters: MutableState<ProgressFilters>, o
             .map { it.openingFamily() }.filter { it.isNotEmpty() }.distinct().sorted()
     }
 
-    if (state.syncing) {
+    if (state.online) {
         LinearProgressIndicator(Modifier.fillMaxWidth(), color = Coral, trackColor = Peach)
         Text("Lecture de tes parties sur Lichess…", color = Grey)
     }
@@ -66,7 +66,7 @@ fun ProgressContent(state: GamesState, filters: MutableState<ProgressFilters>, o
         Openings(games)
         FaultsPanel(games, buckets)
     }
-    if (!state.syncing) TextButton(onClick = { onSync(true) }) { Text("Actualiser") }
+    SyncFooter(state, onSync)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

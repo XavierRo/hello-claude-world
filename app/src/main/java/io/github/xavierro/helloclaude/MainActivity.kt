@@ -26,6 +26,9 @@ sealed interface Screen {
 data class GamesState(
     val games: List<Game> = emptyList(),
     val syncing: Boolean = false,
+    /** Lecture en cours sur Lichess, et pas seulement de la copie locale. */
+    val online: Boolean = false,
+    val lastSync: Long? = null,
     val received: Int = 0,
     val synced: Boolean = false,
     val error: String? = null
@@ -125,20 +128,27 @@ class MainActivity : ComponentActivity() {
         }
         network.execute {
             val result = runCatching {
-                val known = store.load(userId)
-                show { copy(games = known) }
-                val all = lichess.syncGames(userId, known, { current != session }) { n ->
-                    show { copy(received = n) }
-                }
-                if (current == session) store.save(userId, all)
-                all
+                val cache = store.load(userId)
+                show { copy(games = cache.games, lastSync = cache.lastSync) }
+                // Sans demande explicite, la copie locale suffit
+                if (!force && cache.lastSync != null) return@runCatching cache.games to cache.lastSync
+                show { copy(online = true) }
+                val start = System.currentTimeMillis()
+                val all = lichess.syncGames(
+                    userId, cache.games, cache.lastSync == null, { current != session }
+                ) { n -> show { copy(received = n) } }
+                if (current == session) store.save(userId, all, start)
+                all to start
             }
             runOnUiThread {
                 if (current != session) return@runOnUiThread
-                result.onSuccess { games = GamesState(games = it, synced = true) }.onFailure {
+                result.onSuccess { (all, date) ->
+                    games = GamesState(games = all, synced = true, lastSync = date)
+                }.onFailure {
                     if (it is HttpError && it.code == 401) logout()
                     else games = games.copy(
                         syncing = false,
+                        online = false,
                         synced = true,
                         error = if (it is HttpError && it.code == 429)
                             "Lichess demande de patienter une minute avant de réessayer."
