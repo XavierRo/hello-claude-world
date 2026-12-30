@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,7 @@ fun App(
     // Conservés quand on change d'onglet
     val view = rememberGamesView()
     val progress = rememberProgressFilters()
+    var news by rememberSaveable { mutableStateOf(false) }
     val home = (screen as? Screen.Ready)?.home
     Scaffold(
         containerColor = Background,
@@ -71,7 +73,10 @@ fun App(
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = tab == index,
-                        onClick = { tab = index },
+                        onClick = {
+                            tab = index
+                            news = false
+                        },
                         icon = { Icon(painterResource(item.icon), contentDescription = null) },
                         label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = NavigationBarItemDefaults.colors(
@@ -106,7 +111,7 @@ fun App(
                         0 -> HomeContent(screen.home, onRetry, { tab = 1 }, { tab = 2 })
                         1 -> GamesContent(games, view, onSync, onOpenGame)
                         2 -> ProgressContent(games, progress, onSync)
-                        4 -> Menu(onLogout, onClose)
+                        4 -> if (news) NewsContent { news = false } else Menu({ news = true }, onLogout, onClose)
                         else -> Panel {
                             Title(tabs[tab].label)
                             Text("Bientôt disponible : la maquette reste à valider.", color = Grey)
@@ -308,7 +313,7 @@ private fun Sparkline(points: List<Int>) {
 }
 
 @Composable
-private fun Menu(onLogout: () -> Unit, onClose: () -> Unit) {
+private fun Menu(onNews: () -> Unit, onLogout: () -> Unit, onClose: () -> Unit) {
     Panel {
         Title("Mon compte")
         TextButton(onClick = onLogout) { Text("Se déconnecter") }
@@ -318,6 +323,7 @@ private fun Menu(onLogout: () -> Unit, onClose: () -> Unit) {
         Text("Version ${BuildConfig.VERSION_NAME}")
         Text("© 2026 XavierRo · CC BY-NC 4.0")
         Text("Code écrit avec Claude (Anthropic).")
+        TextButton(onClick = onNews) { Text("Nouveautés") }
     }
     TextButton(onClick = onClose) { Text("Fermer l'application") }
 }

@@ -52,7 +52,7 @@ Sous 5 parties, aucune moyenne n'est affichée.
 - **Parties** : disponible.
 - **Progression** : disponible.
 - **Tournoi** : bientôt disponible.
-- **Menu** : se déconnecter, numéro de version, licence, fermer l'application.
+- **Menu** : nouveautés de chaque version, se déconnecter, numéro de version, licence, fermer l'application.
 
 ## En cas de souci
 | Problème | À essayer |
