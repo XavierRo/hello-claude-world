@@ -14,7 +14,7 @@ Application Android (Kotlin + Jetpack Compose) pour tablette : analyser ses part
 
 Chaque modification du code sur `main` construit l'APK, pour vérifier qu'il compile. Une release n'est publiée que sur demande : onglet Actions, « Construire l'APK », « Run workflow » (`.github/workflows/build.yml`).
 
-Le numéro de version (`version` dans `app/build.gradle.kts`) se change à la main avant une release. Deux releases ne peuvent pas porter le même numéro.
+Le numéro de version (`version` dans `app/build.gradle.kts`) se change à la main avant une release. Deux releases ne peuvent pas porter le même numéro. Chaque release demande aussi une section à son numéro dans [CHANGELOG.md](CHANGELOG.md), qui sert de notes de version.
 
 ## Licence
 

@@ -48,9 +48,12 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_FILE" ]; then echo "Clé de signature absente : pas de release"; exit 1; fi
           version=$(sed -n 's/^val version = "\(.*\)"/\1/p' app/build.gradle.kts)
+          # La section « ## version » de CHANGELOG.md devient la note de la release
+          awk -v title="## $version" '/^## /{found = ($0 == title); next} found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "Pas de section $version dans CHANGELOG.md : pas de release"; exit 1; fi
           gh release create "v$version" \
             app/build/outputs/apk/debug/app-debug.apk \
             --target "${{ github.sha }}" \
             --title "Version $version" \
-            --notes "APK construit automatiquement." \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --latest
