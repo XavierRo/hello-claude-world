@@ -1,6 +1,6 @@
 # Chess Compagnon : guide utilisateur
 
-Version décrite : 0.7.0 (décembre 2026). Chess Compagnon s'appuie sur ton compte lichess.org pour suivre tes parties.
+Version décrite : 0.8.0 (décembre 2026). Chess Compagnon s'appuie sur ton compte lichess.org pour suivre tes parties.
 
 ## Installer
 1. Sur ton appareil Android (8.0 ou plus récent), ouvre la page [Releases](https://github.com/XavierRo/hello-claude-world/releases/latest).

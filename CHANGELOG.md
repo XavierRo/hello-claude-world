@@ -1,5 +1,12 @@
 # Nouveautés de Chess Compagnon
 
+## 0.8.0 (30 décembre 2026)
+- Parties : pictogrammes pour la cadence et la couleur, jauge de précision, code et nom de l'ouverture sur une ligne.
+- Nouveaux boutons pour voir une partie ou la faire analyser.
+- Les parties gardées sur l'appareil s'affichent sans relire Lichess. « Actualiser » lance une nouvelle recherche.
+- Aide sur tes données et conditions d'utilisation dans Menu.
+- Tuile « Soutenir Lichess » sur l'accueil et dans Menu.
+
 ## 0.7.0 (30 décembre 2026)
 - Nouvel écran Progression, à partir des parties analysées sur Lichess.
 - Précision moyenne et son évolution.
