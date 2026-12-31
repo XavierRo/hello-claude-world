@@ -1,5 +1,11 @@
 # Nouveautés de Chess Compagnon
 
+## 0.9.0 (31 décembre 2026)
+- Parties : la liste défile, sans pages, et les filtres restent visibles en haut.
+- Parties : la date et la précision ont leur propre colonne.
+- La dernière recherche et « Actualiser » restent visibles en bas de l'écran Parties.
+- Le filtre par adversaire est supprimé.
+
 ## 0.8.0 (30 décembre 2026)
 - Parties : pictogrammes pour la cadence et la couleur, jauge de précision, code et nom de l'ouverture sur une ligne.
 - Nouveaux boutons pour voir une partie ou la faire analyser.

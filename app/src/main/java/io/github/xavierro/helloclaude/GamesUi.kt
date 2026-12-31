@@ -2,7 +2,12 @@ package io.github.xavierro.helloclaude
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,83 +29,93 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private const val PAGE_SIZE = 6
-
-/** Filtres et page affichée. */
-class GamesView(filters: Filters, page: Int) {
-    var page by mutableIntStateOf(page)
-    private var current by mutableStateOf(filters)
-
-    /** Changer un filtre ramène à la première page. */
-    var filters: Filters
-        get() = current
-        set(value) {
-            current = value
-            page = 0
-        }
-}
+import kotlinx.coroutines.launch
 
 @Composable
-fun rememberGamesView(): GamesView = rememberSaveable(
-    saver = listSaver(
-        save = {
-            val f = it.filters
-            listOf(f.period.name, f.cadence.name, f.outcome.name, f.side.name, f.analysis.name, f.opponent, it.page)
-        },
+fun rememberGamesFilters(): MutableState<Filters> = rememberSaveable(
+    stateSaver = listSaver<Filters, String>(
+        save = { listOf(it.period.name, it.cadence.name, it.outcome.name, it.side.name, it.analysis.name) },
         restore = {
-            GamesView(
-                Filters(
-                    Period.valueOf(it[0] as String), Cadence.valueOf(it[1] as String),
-                    Outcome.valueOf(it[2] as String), Side.valueOf(it[3] as String),
-                    Analysis.valueOf(it[4] as String), it[5] as String
-                ),
-                it[6] as Int
+            Filters(
+                Period.valueOf(it[0]), Cadence.valueOf(it[1]), Outcome.valueOf(it[2]),
+                Side.valueOf(it[3]), Analysis.valueOf(it[4])
             )
         }
     )
-) { GamesView(Filters(), 0) }
+) { mutableStateOf(Filters()) }
 
+/**
+ * Liste défilante, filtres figés en haut et dernière recherche figée en bas.
+ * La synthèse est figée aussi sur tablette ; sur téléphone elle défile, pour laisser la place aux parties.
+ */
 @Composable
-fun GamesContent(state: GamesState, view: GamesView, onSync: (Boolean) -> Unit, onOpen: (Game) -> Unit) {
+fun GamesContent(
+    state: GamesState,
+    filters: MutableState<Filters>,
+    list: LazyListState,
+    onSync: (Boolean) -> Unit,
+    onOpen: (Game) -> Unit,
+    modifier: Modifier = Modifier
+) {
     LaunchedEffect(state.synced) { if (!state.synced) onSync(false) }
-    val filters = view.filters
-    val filtered = remember(state.games, filters) { filters.apply(state.games) }
+    val scope = rememberCoroutineScope()
+    val current = filters.value
+    val filtered = remember(state.games, current) { current.apply(state.games) }
+    val scrolled by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 5 } }
 
-    if (state.online) {
-        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Coral, trackColor = Peach)
-        Text(
-            if (state.received == 0) "Lecture de tes parties sur Lichess…"
-            else "Lecture de tes parties sur Lichess… ${state.received} reçues",
-            color = Grey
-        )
-    }
-    state.error?.let { Text(it, color = Red) }
-
-    Summary(filtered)
-    FilterBar(filters) { view.filters = it }
-
-    val pages = ((filtered.size + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtLeast(1)
-    val page = view.page.coerceIn(0, pages - 1)
-    if (filtered.isEmpty()) {
-        if (!state.syncing) Text(
-            if (state.games.isEmpty()) "Aucune partie à afficher." else "Aucune partie ne correspond à ces filtres.",
-            color = Grey
-        )
-    } else {
-        val first = page * PAGE_SIZE
-        val shown = filtered.drop(first).take(PAGE_SIZE)
-        shown.forEach { GameRow(it, onOpen) }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth >= 600.dp
+        val pinned = wide && maxHeight >= 500.dp
+        Column(
+            Modifier.widthIn(max = 948.dp).fillMaxSize().padding(horizontal = if (wide) 24.dp else 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            OutlinedButton(onClick = { view.page = page - 1 }, enabled = page > 0) { Text("Précédent") }
-            Text("%,d à %,d sur %,d".format(first + 1, first + shown.size, filtered.size), color = Navy)
-            OutlinedButton(onClick = { view.page = page + 1 }, enabled = page < pages - 1) { Text("Suivant") }
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (state.online) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = Coral, trackColor = Peach)
+                    Text(
+                        if (state.received == 0) "Lecture de tes parties sur Lichess…"
+                        else "Lecture de tes parties sur Lichess… ${state.received} reçues",
+                        color = Grey
+                    )
+                }
+                state.error?.let { Text(it, color = Red) }
+                if (pinned) Summary(filtered)
+                FilterBar(current) {
+                    filters.value = it
+                    scope.launch { list.scrollToItem(0) }
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    state = list,
+                    contentPadding = PaddingValues(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (!pinned) item { Summary(filtered) }
+                    if (filtered.isEmpty() && !state.syncing) item {
+                        Text(
+                            if (state.games.isEmpty()) "Aucune partie à afficher."
+                            else "Aucune partie ne correspond à ces filtres.",
+                            color = Grey
+                        )
+                    }
+                    items(filtered) { GameRow(it, wide, onOpen) }
+                }
+                if (scrolled) FilledTonalButton(
+                    onClick = { scope.launch { list.scrollToItem(0) } },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = Navy, contentColor = Color.White)
+                ) { Text("↑ Haut de la liste") }
+            }
+            SyncFooter(state, onSync)
         }
     }
-    SyncFooter(state, onSync)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -136,26 +152,19 @@ private fun Count(label: String, value: Int, percent: String) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Une seule ligne, qui défile de côté quand l'écran est étroit. */
 @Composable
 private fun FilterBar(filters: Filters, onChange: (Filters) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalAlignment = Alignment.Bottom
     ) {
         Choice("Période", filters.period, Period.entries, { it.label }) { onChange(filters.copy(period = it)) }
         Choice("Cadence", filters.cadence, Cadence.entries, { it.label }) { onChange(filters.copy(cadence = it)) }
         Choice("Résultat", filters.outcome, Outcome.entries, { it.label }) { onChange(filters.copy(outcome = it)) }
         Choice("Couleur", filters.side, Side.entries, { it.label }) { onChange(filters.copy(side = it)) }
         Choice("Analyse", filters.analysis, Analysis.entries, { it.label }) { onChange(filters.copy(analysis = it)) }
-        OutlinedTextField(
-            value = filters.opponent,
-            onValueChange = { onChange(filters.copy(opponent = it)) },
-            label = { Text("Adversaire") },
-            singleLine = true,
-            modifier = Modifier.widthIn(min = 180.dp)
-        )
         if (filters != Filters()) TextButton(onClick = { onChange(Filters()) }) { Text("Effacer") }
     }
 }
@@ -192,14 +201,23 @@ private val fullDate = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
 private val syncDate = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
 
 /** Date de la dernière lecture de Lichess, et le lien pour la relancer. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SyncFooter(state: GamesState, onSync: (Boolean) -> Unit) {
-    state.lastSync?.let {
-        val date = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(syncDate)
-        Text("Dernière recherche le $date", color = Grey, style = MaterialTheme.typography.bodySmall)
-    }
-    if (!state.syncing) TextButton(onClick = { onSync(true) }) {
-        Text("Actualiser", textDecoration = TextDecoration.Underline)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.Center
+    ) {
+        state.lastSync?.let {
+            val date = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(syncDate)
+            Text(
+                "Dernière recherche le $date", color = Grey, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
+        }
+        if (!state.syncing) TextButton(onClick = { onSync(true) }) {
+            Text("Actualiser", textDecoration = TextDecoration.Underline)
+        }
     }
 }
 
@@ -227,10 +245,10 @@ private fun Tag(icon: Int, text: String) {
 
 /** Jauge de précision : rouge à 0, jaune au milieu, verte à 100. */
 @Composable
-private fun AccuracyGauge(accuracy: Int) {
+private fun AccuracyGauge(accuracy: Int, wide: Boolean) {
     val value = accuracy.coerceIn(0, 100)
     Box(
-        Modifier.width(180.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEEEEEE))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color(0xFFEEEEEE))
             .height(IntrinsicSize.Min),
         contentAlignment = Alignment.Center
     ) {
@@ -238,15 +256,31 @@ private fun AccuracyGauge(accuracy: Int) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(value / 100f).background(Color.hsv(value * 1.2f, 0.55f, 0.93f)))
         }
         Text(
-            "Précision $accuracy %", style = MaterialTheme.typography.labelMedium,
+            if (wide) "Précision $accuracy %" else "$accuracy %", style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun DateText(date: String, modifier: Modifier) =
+    Text(date, color = Grey, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = modifier)
+
+@Composable
+private fun AccuracyCell(game: Game, wide: Boolean, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        val accuracy = game.accuracy
+        if (accuracy != null) AccuracyGauge(accuracy, wide)
+        else Text(
+            if (game.analysed) "Analysée" else "Non analysée",
+            color = Grey, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center
         )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GameRow(game: Game, onOpen: (Game) -> Unit) {
+private fun GameRow(game: Game, wide: Boolean, onOpen: (Game) -> Unit) {
     val color = when (game.result) {
         GameResult.WIN -> Green
         GameResult.DRAW -> DrawGrey
@@ -260,7 +294,7 @@ private fun GameRow(game: Game, onOpen: (Game) -> Unit) {
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 10.dp)
         ) {
             Box(Modifier.width(8.dp).fillMaxHeight().background(color))
             Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -282,13 +316,14 @@ private fun GameRow(game: Game, onOpen: (Game) -> Unit) {
                     opening, style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                Text(date, color = Grey, style = MaterialTheme.typography.bodySmall)
-                val accuracy = game.accuracy
-                if (accuracy != null) AccuracyGauge(accuracy)
-                else Text(
-                    if (game.analysed) "Analysée" else "Pas encore analysée",
-                    color = Grey, style = MaterialTheme.typography.bodySmall
-                )
+            }
+            // Deux colonnes sur tablette, une seule sur téléphone
+            if (wide) {
+                DateText(date, Modifier.width(96.dp))
+                AccuracyCell(game, true, Modifier.width(140.dp))
+            } else Column(Modifier.width(76.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DateText(date, Modifier.fillMaxWidth())
+                AccuracyCell(game, false, Modifier.fillMaxWidth())
             }
             FilledIconButton(
                 onClick = { onOpen(game) },

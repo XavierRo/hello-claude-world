@@ -174,19 +174,16 @@ data class Filters(
     val cadence: Cadence = Cadence.ALL,
     val outcome: Outcome = Outcome.ALL,
     val side: Side = Side.BOTH,
-    val analysis: Analysis = Analysis.ALL,
-    val opponent: String = ""
+    val analysis: Analysis = Analysis.ALL
 ) {
     fun apply(games: List<Game>): List<Game> {
         val from = period.days?.let { LocalDate.now().minusDays(it - 1) }
-        val name = opponent.trim()
         return games.filter { game ->
             (from == null || !game.date().isBefore(from)) &&
                 (cadence == Cadence.ALL || game.speed in cadence.speeds) &&
                 (outcome.result == null || game.result == outcome.result) &&
                 (side.white == null || game.white == side.white) &&
-                (analysis.analysed == null || game.analysed == analysis.analysed) &&
-                (name.isEmpty() || game.opponent.contains(name, ignoreCase = true))
+                (analysis.analysed == null || game.analysed == analysis.analysed)
         }
     }
 }

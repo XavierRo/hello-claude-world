@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +62,8 @@ fun App(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Conservés quand on change d'onglet
-    val view = rememberGamesView()
+    val filters = rememberGamesFilters()
+    val list = rememberLazyListState()
     val progress = rememberProgressFilters()
     // Écran ouvert depuis Menu : "", "news", "help" ou "terms"
     var page by rememberSaveable { mutableStateOf("") }
@@ -90,7 +92,9 @@ fun App(
             }
         }
     ) { padding ->
-        Column(
+        // Cet écran gère lui-même son défilement
+        if (home != null && tab == 1) GamesContent(games, filters, list, onSync, onOpenGame, Modifier.padding(padding))
+        else Column(
             modifier = Modifier.fillMaxSize().padding(padding)
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -110,7 +114,6 @@ fun App(
                     }
                     is Screen.Ready -> when (tab) {
                         0 -> HomeContent(screen.home, onRetry, { tab = 1 }, { tab = 2 })
-                        1 -> GamesContent(games, view, onSync, onOpenGame)
                         2 -> ProgressContent(games, progress, onSync)
                         4 -> when (page) {
                             "news" -> NewsContent { page = "" }
