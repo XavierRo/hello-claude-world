@@ -1,5 +1,8 @@
 # Nouveautés de Chess Compagnon
 
+## 0.9.1 (31 décembre 2026)
+- Nouveaux pictogrammes pour Accueil, Parties, Progression et l'analyse d'une partie.
+
 ## 0.9.0 (31 décembre 2026)
 - Parties : la liste défile, sans pages, et les filtres restent visibles en haut.
 - Parties : la date et la précision ont leur propre colonne.

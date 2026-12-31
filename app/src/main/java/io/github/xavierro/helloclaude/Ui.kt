@@ -80,7 +80,15 @@ fun App(
                             tab = index
                             page = ""
                         },
-                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                        icon = {
+                            // Les pictogrammes dessinés gardent leurs couleurs (blanc compris)
+                            val drawn = item.icon in listOf(R.drawable.ic_home, R.drawable.ic_analyse, R.drawable.ic_progres)
+                            Icon(
+                                painterResource(item.icon), contentDescription = null,
+                                tint = if (drawn) Color.Unspecified else Navy,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        },
                         label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = Peach,
@@ -223,7 +231,12 @@ private fun Picto(icon: Int, description: String) {
     Box(
         Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Peach),
         contentAlignment = Alignment.Center
-    ) { Icon(painterResource(icon), contentDescription = description, tint = Navy) }
+    ) {
+        Icon(
+            painterResource(icon), contentDescription = description,
+            tint = Color.Unspecified, modifier = Modifier.size(44.dp)
+        )
+    }
 }
 
 private fun Rating.text() = if (provisional) "$value ?" else "$value"
