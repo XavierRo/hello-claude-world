@@ -322,27 +322,42 @@ private fun Sparkline(points: List<Int>) {
     }
 }
 
+/** Bouton pêche : bien visible, sans concurrencer le bouton principal corail. */
+@Composable
+private fun SoftButton(label: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = Navy),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.heightIn(min = 48.dp)
+    ) { Text(label, fontWeight = FontWeight.Bold) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Menu(onOpen: (String) -> Unit, onLogout: () -> Unit, onClose: () -> Unit) {
+    LichessTile()
     Panel {
         Title("Mon compte")
-        TextButton(onClick = onLogout) { Text("Se déconnecter") }
+        SoftButton("Se déconnecter", onLogout)
+    }
+    Panel {
+        Title("Aide")
+        Text("Tes données : ce que l'application lit, et où ça reste")
+        SoftButton("Voir l'aide ›") { onOpen("help") }
     }
     Panel {
         Title("À propos")
         Text("Version ${BuildConfig.VERSION_NAME}")
         Text("© 2026 XavierRo · CC BY-NC 4.0")
         Text("Code écrit avec Claude (Anthropic).")
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextButton(onClick = { onOpen("news") }) { Text("Nouveautés") }
-            TextButton(onClick = { onOpen("terms") }) { Text("CGU") }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SoftButton("Nouveautés ›") { onOpen("news") }
+            SoftButton("CGU ›") { onOpen("terms") }
         }
     }
-    Panel {
-        Title("Aide")
-        Text("Tes données : ce que l'application lit, et où ça reste")
-        TextButton(onClick = { onOpen("help") }) { Text("Voir l'aide") }
-    }
-    LichessTile()
-    TextButton(onClick = onClose) { Text("Fermer l'application") }
+    SoftButton("Fermer l'application", onClose)
 }
